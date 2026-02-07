@@ -1,0 +1,1138 @@
+<!doctype html>
+<html lang="pt-BR" class="h-full">
+ <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Tarefa Segura ART</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+  <style>
+    html, body { height: 100%; box-sizing: border-box; }
+    body { font-family: 'Inter', sans-serif; }
+    .mono { font-family: 'JetBrains Mono', monospace; }
+    
+    .risk-table th, .risk-table td { border: 1px solid #1e3a5f; padding: 5px 6px; text-align: left; font-size: 8px; word-wrap: break-word; overflow-wrap: break-word; white-space: normal; }
+    .risk-table th { white-space: normal; }
+    .risk-table th:nth-child(7), .risk-table td:nth-child(7),
+    .risk-table th:nth-child(8), .risk-table td:nth-child(8),
+    .risk-table th:nth-child(9), .risk-table td:nth-child(9) { text-align: center; }
+    .risk-table th { background: #1e3a5f; color: white; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; }
+    .risk-table tr:nth-child(even) { background: #f0f4f8; }
+    
+    .input-field { border: 1px solid #1e3a5f; background: #f8fafc; padding: 8px 12px; border-radius: 4px; width: 100%; font-size: 14px; }
+    .input-field:focus { outline: none; border-color: #f59e0b; box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.2); }
+    
+    .btn-primary { background: #1e3a5f; color: white; padding: 10px 24px; border-radius: 6px; font-weight: 600; transition: all 0.2s; border: none; cursor: pointer; }
+    .btn-primary:hover { background: #0f2744; }
+    .btn-primary:disabled { background: #94a3b8; cursor: not-allowed; }
+    
+    .btn-secondary { background: #f59e0b; color: white; padding: 10px 24px; border-radius: 6px; font-weight: 600; transition: all 0.2s; border: none; cursor: pointer; }
+    .btn-secondary:hover { background: #d97706; }
+    
+    .header-stripe { background: linear-gradient(135deg, #1e3a5f 0%, #2d5a87 100%); }
+    .accent-stripe { height: 4px; background: linear-gradient(90deg, #f59e0b 0%, #fbbf24 50%, #f59e0b 100%); }
+    
+    .auth-container { display: flex; align-items: center; justify-content: center; height: 100%; background: linear-gradient(135deg, #1e3a5f 0%, #2d5a87 100%); }
+    .auth-card { background: white; border-radius: 12px; padding: 40px; box-shadow: 0 20px 60px rgba(0,0,0,0.3); max-width: 400px; width: 100%; }
+    
+    .tab-button { padding: 8px 16px; background: transparent; border: none; cursor: pointer; font-weight: 600; color: #1e3a5f; border-bottom: 3px solid transparent; transition: all 0.2s; }
+    .tab-button.active { border-bottom-color: #f59e0b; }
+    
+    @media print { .no-print { display: none; } }
+  </style>
+  <style>@view-transition { navigation: auto; }</style>
+  <script src="/_sdk/data_sdk.js" type="text/javascript"></script>
+  <script src="/_sdk/element_sdk.js" type="text/javascript"></script>
+ </head>
+ <body class="h-full bg-slate-100">
+  <div id="app" class="h-full overflow-auto"><!-- TELA DE AUTENTICACAO -->
+   <div id="auth-section" class="auth-container no-print">
+    <div class="auth-card">
+     <div class="text-center mb-8">
+      <div class="w-16 h-16 bg-amber-100 rounded-full flex items-center justify-center mx-auto mb-4">
+       <svg class="w-8 h-8 text-amber-600" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z" />
+       </svg>
+      </div>
+      <h1 class="text-2xl font-bold text-slate-800">Tarefa Segura</h1>
+      <p class="text-slate-500 mt-2">Analise de Risco da Tarefa</p>
+     </div><!-- ABAS LOGIN/CADASTRO -->
+     <div class="flex gap-0 mb-6 border-b-2 border-slate-200"><button id="tab-login-btn" class="flex-1 py-3 text-sm font-semibold text-slate-700 border-b-4 border-amber-500 tab-login active">LOGIN</button> <button id="tab-cadastro-btn" class="flex-1 py-3 text-sm font-semibold text-slate-700 border-b-4 border-transparent tab-cadastro">CADASTRO</button>
+     </div><!-- FORMULARIO LOGIN -->
+     <form id="login-form" class="space-y-4 tab-login-content">
+      <div><label class="block text-sm font-semibold text-slate-700 mb-2">CPF / Matrícula</label> <input type="text" id="login-matricula" class="input-field mono" placeholder="000.000.000-00 ou Matrícula" required>
+      </div>
+      <div><label class="block text-sm font-semibold text-slate-700 mb-2">Senha</label> <input type="password" id="login-senha" class="input-field" placeholder="Digite sua senha" required>
+      </div><button type="submit" class="btn-primary w-full mt-6">ENTRAR AGORA</button>
+     </form>
+     <div id="login-error" class="hidden mt-4 p-3 bg-red-50 border border-red-200 text-red-700 text-sm rounded tab-login-content"></div><!-- FORMULARIO CADASTRO -->
+     <form id="cadastro-form" class="space-y-4 tab-cadastro-content hidden">
+      <div><label class="block text-sm font-semibold text-slate-700 mb-2">Nome Completo</label> <input type="text" id="cadastro-nome" class="input-field" placeholder="Digite seu nome completo" required>
+      </div>
+      <div><label class="block text-sm font-semibold text-slate-700 mb-2">CPF / Matrícula</label> <input type="text" id="cadastro-matricula" class="input-field mono" placeholder="000.000.000-00 ou Matrícula" required>
+      </div>
+      <div><label class="block text-sm font-semibold text-slate-700 mb-2">Crie uma Senha</label> <input type="password" id="cadastro-senha" class="input-field" placeholder="Digite uma senha segura" required>
+      </div>
+      <div><label class="block text-sm font-semibold text-slate-700 mb-2">Confirme a Senha</label> <input type="password" id="cadastro-senha-confirm" class="input-field" placeholder="Confirme a senha" required>
+      </div><button type="submit" class="btn-primary w-full mt-6">CRIAR CONTA</button>
+     </form>
+     <div id="cadastro-error" class="hidden mt-4 p-3 bg-red-50 border border-red-200 text-red-700 text-sm rounded tab-cadastro-content"></div>
+     <div id="cadastro-success" class="hidden mt-4 p-3 bg-green-50 border border-green-200 text-green-700 text-sm rounded tab-cadastro-content"></div>
+     <div class="mt-8 pt-6 border-t border-slate-200 tab-login-content">
+      <p class="text-xs text-slate-600 text-center mb-4">💡 Não tem conta? Clique em CADASTRO acima</p><button type="button" id="btn-demo" class="w-full py-2 px-4 bg-green-50 border border-green-200 text-green-700 rounded font-semibold hover:bg-green-100 transition-all"> Usar Dados de Demonstração </button>
+     </div>
+    </div>
+   </div><!-- FORMULARIO PRINCIPAL -->
+   <div id="form-section" class="hidden min-h-full bg-white">
+    <div class="header-stripe text-white py-6 px-8">
+     <div class="max-w-6xl mx-auto flex items-center justify-between">
+      <div class="flex items-center gap-4">
+       <div class="w-14 h-14 bg-white/10 rounded-lg flex items-center justify-center">
+        <svg class="w-8 h-8 text-amber-400" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z" />
+        </svg>
+       </div>
+       <div>
+        <h1 class="text-xl font-bold">EMPRESA TECNOSONDA</h1>
+        <p class="text-amber-300 text-sm font-medium">Supervisor/Tecnico Eletricista: Leonildo da Silva Ferraz</p>
+       </div>
+      </div>
+      <div class="flex gap-2"><button id="btn-logout" class="text-xs bg-red-500 hover:bg-red-600 px-3 py-1 rounded text-white no-print">Sair</button>
+      </div>
+     </div>
+    </div>
+    <div class="accent-stripe"></div>
+    <div class="max-w-6xl mx-auto p-8">
+     <div class="text-center mb-8">
+      <h2 class="text-2xl font-bold text-slate-800">ART - ANALISE DE RISCO DA TAREFA</h2>
+      <p class="text-lg text-amber-600 font-semibold mt-1">MANUTENCAO ELETRICA</p>
+     </div><!-- ABAS -->
+     <div class="flex gap-0 mb-6 border-b-2 border-slate-200"><button id="tab-form" class="tab-button active px-6 py-3 border-b-4 border-amber-500 rounded-t">FORMULARIO</button> <button id="tab-historico" class="tab-button px-6 py-3 border-b-4 border-transparent">HISTORICO</button>
+     </div><!-- ABA FORMULARIO -->
+     <form id="art-form" class="space-y-6" style="display:block;">
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+       <div><label class="block text-sm font-semibold text-slate-700 mb-2">Nome do Executante *</label> <input type="text" id="nome" class="input-field" placeholder="Digite o nome completo" required>
+       </div>
+       <div><label class="block text-sm font-semibold text-slate-700 mb-2">Matricula *</label> <input type="text" id="matricula" class="input-field mono" placeholder="000.000.000-00" required>
+       </div>
+       <div><label class="block text-sm font-semibold text-slate-700 mb-2">Data *</label> <input type="date" id="data" class="input-field mono" required>
+       </div>
+       <div><label class="block text-sm font-semibold text-slate-700 mb-2">Area/Local *</label> <input type="text" id="local" class="input-field" placeholder="Ex: Subestacao Principal" required>
+       </div>
+      </div>
+      <div class="bg-slate-50 border border-slate-200 rounded-lg p-6 mt-8">
+       <h3 class="font-bold text-slate-800 mb-3 flex items-center gap-2">
+        <svg class="w-5 h-5 text-amber-500" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+        </svg> DECLARACAO DE CIENCIA</h3>
+       <p class="text-sm text-slate-600 leading-relaxed mb-4">"Declaro que estou ciente dos riscos envolvidos na execucao das atividades descritas nesta ART, bem como das medidas de controle e procedimentos de seguranca aplicaveis. Comprometo-me a seguir todas as orientacoes de seguranca, utilizar os EPIs obrigatorios e comunicar imediatamente qualquer situacao de risco identificada."</p><label class="flex items-center gap-3 cursor-pointer"> <input type="checkbox" id="declaracao-check" class="w-6 h-6 accent-green-600" required> <span class="text-sm font-semibold text-slate-700">Confirmo que li e estou ciente dos riscos</span> </label>
+       <div id="declaracao-confirmada" class="hidden mt-3 p-3 bg-green-50 border border-green-200 rounded flex items-center gap-2">
+        <svg class="w-5 h-5 text-green-600" fill="currentColor" viewbox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd" />
+        </svg><span class="text-sm font-semibold text-green-700">Declaracao confirmada com sucesso</span>
+       </div>
+      </div>
+      <div class="flex justify-center pt-4 gap-4 no-print"><button type="button" id="btn-gerar" class="btn-primary flex items-center gap-2">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+        </svg> GERAR ART COMPLETA </button>
+      </div>
+     </form><!-- ABA HISTORICO -->
+     <div id="historico-form" class="hidden space-y-6">
+      <div class="flex gap-2 mb-6 no-print flex-wrap"><button id="btn-baixar-historico" type="button" class="btn-secondary text-sm flex items-center gap-2">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+        </svg> BAIXAR HISTORICO </button> <button id="btn-limpar-historico" type="button" class="btn-secondary text-sm flex items-center gap-2 bg-red-500 hover:bg-red-600">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+        </svg> LIMPAR HISTORICO </button>
+      </div>
+      <div id="historico-container" class="bg-slate-50 rounded-lg border border-slate-200 p-6 space-y-4">
+       <p class="text-slate-500 text-center py-8">Nenhuma ART gerada ainda</p>
+      </div>
+     </div>
+    </div>
+   </div><!-- DOCUMENTO COMPLETO -->
+   <div id="document-section" class="hidden bg-white overflow-auto h-full">
+    <div class="header-stripe text-white py-4 px-6 no-print sticky top-0 z-50">
+     <div class="max-w-6xl mx-auto flex justify-between items-center gap-4">
+      <div class="flex items-center gap-3">
+       <div class="w-10 h-10 bg-white/10 rounded flex items-center justify-center">
+        <svg class="w-6 h-6 text-amber-400" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z" />
+        </svg>
+       </div>
+       <div>
+        <h1 class="text-lg font-bold">EMPRESA TECNOSONDA</h1>
+        <p class="text-amber-300 text-xs">Supervisor/Tecnico Eletricista: Leonildo da Silva Ferraz</p>
+       </div>
+      </div>
+      <div class="flex gap-2"><button id="btn-historico-top" type="button" class="btn-secondary text-sm flex items-center gap-2">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+        </svg> HISTORICO </button> <button id="btn-pdf" type="button" class="btn-secondary text-sm flex items-center gap-2">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+        </svg> PDF </button> <button id="btn-nova-art" type="button" class="btn-secondary text-sm flex items-center gap-2">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+        </svg> NOVA </button>
+      </div>
+     </div>
+    </div>
+    <div class="accent-stripe"></div>
+    <div id="pdf-content" class="max-w-6xl mx-auto p-6">
+     <div class="text-center mb-6 border-b-2 border-slate-200 pb-4">
+      <h2 class="text-xl font-bold text-slate-800">ART - ANALISE DE RISCO DA TAREFA</h2>
+      <p class="text-amber-600 font-semibold">MANUTENCAO ELETRICA</p>
+      <p class="text-sm text-slate-600 mt-2">Supervisao de Seguranca: Leonildo da Silva Ferraz</p>
+     </div>
+     <div class="grid grid-cols-2 gap-4 mb-6">
+      <div class="border border-slate-300 rounded p-3">
+       <p class="text-xs text-slate-500 uppercase font-semibold">Nome do Executante</p>
+       <p id="doc-nome" class="font-semibold text-slate-800 mt-1"></p>
+      </div>
+      <div class="border border-slate-300 rounded p-3">
+       <p class="text-xs text-slate-500 uppercase font-semibold">Matricula</p>
+       <p id="doc-matricula" class="font-semibold text-slate-800 mono mt-1"></p>
+      </div>
+      <div class="border border-slate-300 rounded p-3">
+       <p class="text-xs text-slate-500 uppercase font-semibold">Data</p>
+       <p id="doc-data" class="font-semibold text-slate-800 mono mt-1"></p>
+      </div>
+      <div class="border border-slate-300 rounded p-3">
+       <p class="text-xs text-slate-500 uppercase font-semibold">Area/Local</p>
+       <p id="doc-local" class="font-semibold text-slate-800 mt-1"></p>
+      </div>
+     </div>
+     <h3 class="text-lg font-bold text-slate-800 mb-4 flex items-center gap-2 mt-8"><span class="w-8 h-8 bg-red-100 text-red-600 rounded flex items-center justify-center text-sm font-bold">1</span> IDENTIFICACAO DOS 39 RISCOS - MANUTENCAO ELETRICA</h3>
+     <table class="risk-table w-full mb-6 text-xs" style="width: 100%; table-layout: auto;">
+      <thead>
+       <tr>
+        <th style="width: 3%; min-width: 30px;">No</th>
+        <th style="width: 12%; min-width: 90px;">Atividade</th>
+        <th style="width: 11%; min-width: 85px;">Risco</th>
+        <th style="width: 11%; min-width: 85px;">Causa</th>
+        <th style="width: 13%; min-width: 100px;">Consequencia</th>
+        <th style="width: 22%; min-width: 170px;">Medida de Controle</th>
+        <th style="width: 11%; min-width: 85px;">Frequencia</th>
+        <th style="width: 10%; min-width: 80px;">Severidade</th>
+        <th style="width: 7%; min-width: 50px;">Classe</th>
+       </tr>
+      </thead>
+      <tbody>
+       <tr>
+        <td>1</td>
+        <td>Instalacao e manutencao de paineis, robos, maquinas de solda, exaustores, motores, furadeiras, esmerilhadeiras, extensoes eletricas, intervencao em quadros eletricos, ligar e desligar gerador</td>
+        <td>CONTATO COM SUPERFICIE ENERGIZADA</td>
+        <td>Instalacao e manutencao de paineis, robos, maquinas de solda, exaustores, motores, furadeiras, esmerilhadeiras, extensoes eletricas, intervencao em quadros eletricos, ligar e desligar gerador</td>
+        <td>Eventos que resultem em lesoes / doencas com afastamento do trabalho ou com tratamento medico ou restricao ao trabalho de Empregados Proprios ou Terceiros</td>
+        <td>Antes de intervir em sistemas eletricos, deve-se antecipadamente constatar a energia zero; Consultar o diagrama unifilar, na ausencia do diagrama, realizar inspecao detalhada em todo o sistema; Garantir o bloqueio efetivo das fontes geradoras. Todos devem ter treinamento RAC 4. E proibido o uso de adorno.</td>
+        <td class="text-center" style="white-space: normal;">RISCO CONSTANTE</td>
+        <td class="text-center" style="white-space: normal;">MODERADO</td>
+        <td class="text-center font-bold text-red-600" style="white-space: normal;">MEDIA</td>
+       </tr>
+       <tr>
+        <td>2</td>
+        <td>Manutencao, montagem e instalacao de equipamentos eletricos com uso de ferramentas manuais e eletricas (furadeira e parafusadeira) e escada simples ou tipo tesoura</td>
+        <td>CONTATO COM SUPERFICIE ENERGIZADA</td>
+        <td>Instalacao e manutencao de paineis, robos, maquinas de solda, exaustores, motores, furadeiras, parafusadeiras, esmerilhadeiras, extensoes eletricas, intervencao em quadros eletricos, ligar e desligar gerador</td>
+        <td>Eventos que resultem em lesoes / doencas com afastamento do trabalho ou com tratamento medico ou restricao ao trabalho de Empregados Proprios ou Terceiros</td>
+        <td>Desenergizar paineis e robos antes de iniciar manutencoes. Profissionais treinados em RAC 4. Manter fonte de energia etiquetada e bloqueada com cadeado de bloqueio. Verificar tensao com multimetro. Somente eletricista qualificado pode realizar ligacao/desligamento. Utilizar botina com biqueira de composite sem partes metalicas. E proibido o uso de adorno.</td>
+        <td class="text-center">REMOTO</td>
+        <td class="text-center">MODERADO</td>
+        <td class="text-center font-bold text-green-600">BAIXA</td>
+       </tr>
+       <tr>
+        <td>3</td>
+        <td>Manutencao, montagem e instalacao de equipamentos eletricos com uso de ferramentas manuais e eletricas (furadeira e parafusadeira) e escada simples ou tipo tesoura</td>
+        <td>QUEDA/ESCORREGAO/TROPECO (MESMO NIVEL)</td>
+        <td>Solo desnivelado e caminho obstruido</td>
+        <td>Eventos que resultem em primeiros socorros de Empregados Proprios ou Terceiros</td>
+        <td>Caminhar somente por caminho seguro, desempedir acesso, fazer nivelamento do solo</td>
+        <td class="text-center">POSSIVEL</td>
+        <td class="text-center">LEVE</td>
+        <td class="text-center font-bold text-green-600">BAIXA</td>
+       </tr>
+       <tr>
+        <td>4</td>
+        <td>Manutencao, montagem e instalacao de equipamentos eletricos com uso de ferramentas manuais e eletricas (furadeira e parafusadeira) e escada simples ou tipo tesoura</td>
+        <td>QUEDA DE PESSOA DE NIVEL DIFERENTE</td>
+        <td>Trabalho em altura sem protecao coletiva ou sem uso de cinto de seguranca. Escada desnivelada</td>
+        <td>Eventos que resultem em lesoes / doencas com afastamento do trabalho ou com tratamento medico ou restricao ao trabalho de Empregados Proprios ou Terceiros</td>
+        <td>Utilizar cinto de seguranca tipo paraquedista a partir de 1,80m com dois talabartes. Somente empregados treinados em RAC 01. Usar escada tipo tesoura ou simples com ponto de apoio. Trabalho com escada executado por dois colaboradores. Fazer check list do cinto e escada.</td>
+        <td class="text-center">REMOTO</td>
+        <td class="text-center">MODERADO</td>
+        <td class="text-center font-bold text-green-600">BAIXA</td>
+       </tr>
+       <tr>
+        <td>5</td>
+        <td>Manutencao, montagem e instalacao de equipamentos eletricos com uso de ferramentas manuais e eletricas (furadeira e parafusadeira) e escada simples ou tipo tesoura</td>
+        <td>ATROPELAMENTO - VEICULOS OU EQUIPAMENTOS AUTOMOTORES</td>
+        <td>Excesso de velocidade, falta de capacitacao, uso de celular, ausencia de caminho seguro, deficiencia de sinalizacao</td>
+        <td>Eventos que resultem em lesoes / doencas com afastamento do trabalho ou com tratamento medico ou restricao ao trabalho de Empregados Proprios ou Terceiros</td>
+        <td>Olhar para os dois lados da via antes de atravessar. Manter distancia de 20m de equipamentos em movimentacao. Providenciar caminhos seguros. Nunca ficar proximo ao equipamento em movimento. Utilizar celular apenas fora da atividade.</td>
+        <td class="text-center">POSSIVEL</td>
+        <td class="text-center">MODERADO</td>
+        <td class="text-center font-bold text-orange-600">MEDIA</td>
+       </tr>
+       <tr>
+        <td>6</td>
+        <td>Manutencao, montagem e instalacao de equipamentos eletricos com uso de ferramentas manuais e eletricas (furadeira e parafusadeira) e escada simples ou tipo tesoura</td>
+        <td>ATINGIDO POR DESCARGA ATMOSFERICA</td>
+        <td>Trabalho a ceu aberto, ausencia de SPDA, ausencia de abrigo seguro, fenomenos naturais, falha de aterramento</td>
+        <td>Eventos que resultem em primeiros socorros de Empregados Proprios ou Terceiros</td>
+        <td>Dispor de abrigo na frente de servico durante condicoes climaticas adversas. Estruturas definitivas devem ter SPDA. Comboio deve estar aterrado. Providenciar protecao contra chuva. Suspender atividades quando alerta de descarga atmosferica.</td>
+        <td class="text-center">POSSIVEL</td>
+        <td class="text-center">LEVE</td>
+        <td class="text-center font-bold text-green-600">BAIXA</td>
+       </tr>
+       <tr>
+        <td>7</td>
+        <td>Manutencao, montagem e instalacao de equipamentos eletricos com uso de ferramentas manuais e eletricas (furadeira e parafusadeira) e escada simples ou tipo tesoura</td>
+        <td>EXPOSICAO A RUIDO</td>
+        <td>Processo produtivo, transitar proximo a maquinas, equipamentos, veiculos em funcionamento</td>
+        <td>Eventos que resultem em primeiros socorros de Empregados Proprios ou Terceiros</td>
+        <td>Nao ficar proximo as fontes de ruido sem protecao. Isolar a fonte geradora de ruido. Sinalizar o risco e exigir uso do EPI (protetor auditivo tipo concha).</td>
+        <td class="text-center">POSSIVEL</td>
+        <td class="text-center">LEVE</td>
+        <td class="text-center font-bold text-green-600">BAIXA</td>
+       </tr>
+       <tr>
+        <td>8</td>
+        <td>Manutencao, montagem e instalacao de equipamentos eletricos com uso de ferramentas manuais e eletricas (furadeira e parafusadeira) e escada simples ou tipo tesoura</td>
+        <td>CONTATOS COM SUPERFICIES CORTANTES/PERFURANTES/ABRASIVAS</td>
+        <td>Manuseio de ferramentas manuais (chaves de fendas, alicates), equipamentos eletricos rotativos (furadeira, parafusadeiras)</td>
+        <td>Eventos que resultem em lesoes / doencas com afastamento do trabalho ou com tratamento medico ou restricao ao trabalho de Empregados Proprios ou Terceiros</td>
+        <td>Todas as ferramentas devem estar em perfeito estado. Devolver ferramentas com defeito. E obrigatorio o uso de luvas anti-corte.</td>
+        <td class="text-center">POSSIVEL</td>
+        <td class="text-center">MODERADO</td>
+        <td class="text-center font-bold text-orange-600">MEDIA</td>
+       </tr>
+       <tr>
+        <td>9</td>
+        <td>Manutencao, montagem e instalacao de equipamentos eletricos com uso de ferramentas manuais e eletricas (furadeira e parafusadeira) e escada simples ou tipo tesoura</td>
+        <td>SOBRECARGA MUSCULAR DINAMICA</td>
+        <td>Postura inadequada ou esforco solicitante errado</td>
+        <td>Eventos que resultem em primeiros socorros de Empregados Proprios ou Terceiros</td>
+        <td>Utilizar esforco solicitante apenas nos bracos e pernas, nunca na coluna. Aplicar metodo de revezamento. Respeitar capacidade de carga de 20kg por pessoa. Sincronismo entre equipe. E proibido o uso de adorno.</td>
+        <td class="text-center">POSSIVEL</td>
+        <td class="text-center">LEVE</td>
+        <td class="text-center font-bold text-green-600">BAIXA</td>
+       </tr>
+       <tr>
+        <td>10</td>
+        <td>Preparar os cabos de aterramento para serem soldados, cortando-se quando necessarios</td>
+        <td>QUEDA/ESCORREGAO/TROPECO (MESMO NIVEL)</td>
+        <td>Solo desnivelado e caminho obstruido</td>
+        <td>Eventos que resultem em primeiros socorros de Empregados Proprios ou Terceiros</td>
+        <td>Caminhar somente por caminho seguro, desempedir acesso, fazer nivelamento do solo</td>
+        <td class="text-center">POSSIVEL</td>
+        <td class="text-center">LEVE</td>
+        <td class="text-center font-bold text-green-600">BAIXA</td>
+       </tr>
+       <tr>
+        <td>11</td>
+        <td>Preparar os cabos de aterramento para serem soldados, cortando-se quando necessarios</td>
+        <td>CONTATOS COM SUPERFICIES CORTANTES/PERFURANTES/ABRASIVAS</td>
+        <td>Manuseio de ferramentas manuais (chaves de fenda, alicates) e equipamentos eletricos rotativos (furadeira, parafusadeiras)</td>
+        <td>Eventos que resultem em lesoes / doencas com afastamento do trabalho ou com tratamento medico ou restricao ao trabalho de Empregados Proprios ou Terceiros</td>
+        <td>Uso de luvas rayflex e/ou anti-impacto. Instalar protecao coletiva em todas as superficies perfurocortantes. Sinalizar o risco. Fazer decapagem de cabos com faca alfa. Nao utilizar ferramentas de corte em direcao ao corpo.</td>
+        <td class="text-center">POSSIVEL</td>
+        <td class="text-center">MODERADO</td>
+        <td class="text-center font-bold text-orange-600">MEDIA</td>
+       </tr>
+       <tr>
+        <td>12</td>
+        <td>Preparar os cabos de aterramento para serem soldados, cortando-se quando necessarios</td>
+        <td>ATINGIDO POR DESCARGA ATMOSFERICA</td>
+        <td>Trabalho a ceu aberto, ausencia de SPDA, ausencia de abrigo seguro, fenomenos naturais, falha de aterramento</td>
+        <td>Eventos que resultem em primeiros socorros de Empregados Proprios ou Terceiros</td>
+        <td>Dispor de abrigo na frente de servico durante condicoes climaticas adversas. Estruturas definitivas devem ter SPDA. Providenciar protecao contra chuva. Suspender atividades quando alerta de descarga atmosferica. E proibido o uso de adorno.</td>
+        <td class="text-center">POSSIVEL</td>
+        <td class="text-center">LEVE</td>
+        <td class="text-center font-bold text-green-600">BAIXA</td>
+       </tr>
+       <tr>
+        <td>13</td>
+        <td>Preparar os cabos de aterramento para serem soldados, cortando-se quando necessarios</td>
+        <td>EXPOSICAO A RUIDO</td>
+        <td>Processo produtivo, transitar proximo a maquinas, equipamentos, veiculos em funcionamento</td>
+        <td>Eventos que resultem em primeiros socorros de Empregados Proprios ou Terceiros</td>
+        <td>Nao ficar proximo as fontes de ruido sem protecao. Isolar a fonte geradora de ruido. Sinalizar o risco e exigir uso do EPI (protetor auditivo tipo concha).</td>
+        <td class="text-center">POSSIVEL</td>
+        <td class="text-center">LEVE</td>
+        <td class="text-center font-bold text-green-600">BAIXA</td>
+       </tr>
+       <tr>
+        <td>14</td>
+        <td>Testes e ajustes do equipamento (Quando necessario)</td>
+        <td>CONTATO COM SUPERFICIE ENERGIZADA</td>
+        <td>Trabalhar com equipamento desbloqueado com finalidade de testes e ajustes para identificar a falha do equipamento</td>
+        <td>Eventos que resultem em lesoes / doencas com afastamento do trabalho ou com tratamento medico ou restricao ao trabalho de Empregados Proprios ou Terceiros</td>
+        <td>Executar a tarefa com atencao. Atentar com as quinas vivas das pecas. Utilizar ferramentas inspecionadas. Utilizar EPI adequado para a atividade. Sinalizar a existencia do risco.</td>
+        <td class="text-center">POSSIVEL</td>
+        <td class="text-center">MODERADO</td>
+        <td class="text-center font-bold text-orange-600">MEDIA</td>
+       </tr>
+       <tr>
+        <td>15</td>
+        <td>Testes e ajustes do equipamento (Quando necessario)</td>
+        <td>ATROPELAMENTO - VEICULOS OU EQUIPAMENTOS AUTOMOTORES</td>
+        <td>Sinalizacao deficiente, falha mecanica, falha humana (pessoas nao autorizadas na area de trabalho)</td>
+        <td>Eventos que resultem em lesoes / doencas com afastamento do trabalho ou com tratamento medico ou restricao ao trabalho de Empregados Proprios ou Terceiros</td>
+        <td>Retirada de pessoas nao autorizadas na area de trabalho. Nunca trabalhe sozinho.</td>
+        <td class="text-center">POSSIVEL</td>
+        <td class="text-center">MODERADO</td>
+        <td class="text-center font-bold text-orange-600">MEDIA</td>
+       </tr>
+       <tr>
+        <td>16</td>
+        <td>Testes e ajustes do equipamento (Quando necessario)</td>
+        <td>CONTATO COM - PARTES MOVEIS OU ROTATIVAS DE ESTRUTURAS, MAQUINAS OU EQUIPAMENTOS</td>
+        <td>Ausencia de bloqueio de energias</td>
+        <td>Eventos que resultem em lesoes / doencas com afastamento do trabalho ou com tratamento medico ou restricao ao trabalho de Empregados Proprios ou Terceiros</td>
+        <td>Nao improvisar ferramentas, seguir manual do fabricante. Ao realizar testes com maquina em operacao, restringir acesso e manter comunicacao eficaz. Sinalizar a existencia do risco e utilizar EPI adequado.</td>
+        <td class="text-center">POSSIVEL</td>
+        <td class="text-center">MODERADO</td>
+        <td class="text-center font-bold text-orange-600">MEDIA</td>
+       </tr>
+       <tr>
+        <td>17</td>
+        <td>Testes e ajustes do equipamento (Quando necessario)</td>
+        <td>CONTATOS COM SUPERFICIES CORTANTES/PERFURANTES/ABRASIVAS</td>
+        <td>Contatos com ferramentas e materiais cortantes/perfurantes no equipamento</td>
+        <td>Eventos que resultem em lesoes / doencas com afastamento do trabalho ou com tratamento medico ou restricao ao trabalho de Empregados Proprios ou Terceiros</td>
+        <td>Executar a tarefa com atencao. Atentar com as quinas vivas das pecas. Utilizar ferramentas inspecionadas. Utilizar EPI adequado para a atividade. Sinalizar a existencia do risco.</td>
+        <td class="text-center">POSSIVEL</td>
+        <td class="text-center">MODERADO</td>
+        <td class="text-center font-bold text-orange-600">MEDIA</td>
+       </tr>
+       <tr>
+        <td>18</td>
+        <td>Testes e ajustes do equipamento (Quando necessario)</td>
+        <td>EXPOSICAO A RUIDO</td>
+        <td>Processo produtivo, transitar proximo a maquinas, equipamentos, veiculos em funcionamento que estejam com ruido com 80 dBA ou acima</td>
+        <td>Eventos que resultem em primeiros socorros de Empregados Proprios ou Terceiros</td>
+        <td>Nao ficar proximo as fontes de ruido sem protecao individual (protetor auricular tipo concha). Isolar a fonte geradora de ruido. Sinalizar o risco e exigir uso do EPI.</td>
+        <td class="text-center">POSSIVEL</td>
+        <td class="text-center">LEVE</td>
+        <td class="text-center font-bold text-green-600">BAIXA</td>
+       </tr>
+       <tr>
+        <td>19</td>
+        <td>Desligamento/seccionamento, bloqueio e etiquetagem de chave geral, instalacoes eletricas</td>
+        <td>CONTATO COM SUPERFICIE ENERGIZADA</td>
+        <td>Contato com equipamentos energizados, ausencia de bloqueio e etiquetagem, falha operacional de instalacoes/equipamentos, falha na isolacao</td>
+        <td>Eventos que resultem em lesoes / doencas com afastamento do trabalho ou com tratamento medico ou restricao ao trabalho de Empregados Proprios ou Terceiros</td>
+        <td>Nao adentrar em areas isoladas sem autorizacao. Respeitar a sinalizacao existente. Nao improvisar ferramentas. Nao realizar atividade com equipamento energizado. Profissionais devem ser treinados em RAC 4. Manter fonte de energia etiquetada e bloqueada com cadeado de bloqueio.</td>
+        <td class="text-center">POSSIVEL</td>
+        <td class="text-center">MODERADO</td>
+        <td class="text-center font-bold text-orange-600">MEDIA</td>
+       </tr>
+       <tr>
+        <td>20</td>
+        <td>Manutencao de quadro eletrico desenergizado</td>
+        <td>CONTATOS COM SUPERFICIES CORTANTES/PERFURANTES/ABRASIVAS</td>
+        <td>Contatos com ferramentas e materiais cortantes/perfurantes no equipamento</td>
+        <td>Eventos que resultem em lesoes / doencas com afastamento do trabalho ou com tratamento medico ou restricao ao trabalho de Empregados Proprios ou Terceiros</td>
+        <td>Ferramentas utilizadas para atividades de eletrica devem ser isoladas e estar em perfeito estado. Devem estar identificadas com cor do mes vigente. Fazer uso da luva de seguranca tipo rayflex.</td>
+        <td class="text-center">POSSIVEL</td>
+        <td class="text-center">MODERADO</td>
+        <td class="text-center font-bold text-orange-600">MEDIA</td>
+       </tr>
+       <tr>
+        <td>21</td>
+        <td>Bloqueio de painel eletrico</td>
+        <td>ARCO ELETRICO OU CURTO CIRCUITO</td>
+        <td>Painel eletrico energizado</td>
+        <td>Eventos que resultem em lesoes / doencas com afastamento do trabalho ou com tratamento medico ou restricao ao trabalho de Empregados Proprios ou Terceiros</td>
+        <td>Instalar aterramento eletrico aparente em todos os equipamentos eletricos. Proibido trabalhar em partes condutoras energizadas. Providenciar sinalizacao: acesso somente a pessoas autorizadas. Profissionais devem ser treinados em RAC 4. Manter fonte de energia bloqueada com cadeado de bloqueio.</td>
+        <td class="text-center">POSSIVEL</td>
+        <td class="text-center">MODERADO</td>
+        <td class="text-center font-bold text-orange-600">MEDIA</td>
+       </tr>
+       <tr>
+        <td>22</td>
+        <td>Lancamento de cabos</td>
+        <td>QUEDA/ESCORREGAO/TROPECO (MESMO NIVEL)</td>
+        <td>Solo desnivelado e caminho obstruido</td>
+        <td>Eventos que resultem em lesoes / doencas com afastamento do trabalho ou com tratamento medico ou restricao ao trabalho de Empregados Proprios ou Terceiros</td>
+        <td>Caminhos e passagens de pedestres devem estar sinalizados, desempedidos, sem obstaculos. Proteger e sinalizar todas as aberturas no piso. Providenciar meio adequado para que fios, cordas, extensoes eletricas nao obstruam passagem de pessoas. Proibido correr no local de trabalho.</td>
+        <td class="text-center">POSSIVEL</td>
+        <td class="text-center">MODERADO</td>
+        <td class="text-center font-bold text-orange-600">MEDIA</td>
+       </tr>
+       <tr>
+        <td>23</td>
+        <td>Lancamento de cabos</td>
+        <td>QUEDA DE PESSOA DE NIVEL DIFERENTE</td>
+        <td>Uso de escada defeituosa, nao fazer uso do cinto de seguranca</td>
+        <td>Eventos que resultem em lesoes / doencas com afastamento do trabalho ou com tratamento medico ou restricao ao trabalho de Empregados Proprios ou Terceiros</td>
+        <td>Proibido descer/subir escadas com as duas maos ocupadas. Utilizar o corrimao da escada ao subir e descer. A partir de 1,80m fazer uso do cinto de seguranca tipo paraquedista. Realizar check list do cinto e escada.</td>
+        <td class="text-center">POSSIVEL</td>
+        <td class="text-center">MODERADO</td>
+        <td class="text-center font-bold text-orange-600">MEDIA</td>
+       </tr>
+       <tr>
+        <td>24</td>
+        <td>Manutencao do gerador</td>
+        <td>CONTATO COM SUPERFICIE ENERGIZADA</td>
+        <td>Falta de desligamento e bloqueio</td>
+        <td>Eventos que resultem em lesoes / doencas com afastamento do trabalho ou com tratamento medico ou restricao ao trabalho de Empregados Proprios ou Terceiros</td>
+        <td>Instalar aterramento eletrico aparente. Providenciar sinalizacao da instalacao eletrica. Proibido trabalhar em partes condutoras energizadas. Toda intervencao eletrica deve garantir desligamento, bloqueio com cadeado e etiqueta, teste de ausencia de tensao. Profissionais devem ser treinados em RAC 4.</td>
+        <td class="text-center">POSSIVEL</td>
+        <td class="text-center">MODERADO</td>
+        <td class="text-center font-bold text-orange-600">MEDIA</td>
+       </tr>
+       <tr>
+        <td>25</td>
+        <td>Aterramento do Gerador</td>
+        <td>PRENSAMENTO DO CORPO OU PARTES DO CORPO</td>
+        <td>Colocar maos e dedos em pontos de prensamento</td>
+        <td>Eventos que resultem em lesoes / doencas com afastamento do trabalho ou com tratamento medico ou restricao ao trabalho de Empregados Proprios ou Terceiros</td>
+        <td>Providenciar dispositivo que oferca condicao para pega e protecao contra prensamento. Providenciar calco, apoio para todas as partes articuladas. Nao posicionar maos e dedos em locais de quina-viva, entre dois objetos/peca que podem se chocar. Fazer uso de luvas de vaqueta e anti-impacto.</td>
+        <td class="text-center">POSSIVEL</td>
+        <td class="text-center">MODERADO</td>
+        <td class="text-center font-bold text-orange-600">MEDIA</td>
+       </tr>
+       <tr>
+        <td>26</td>
+        <td>Instalacao e retiradas de refletores das frentes de servico com auxilio da escada manual</td>
+        <td>QUEDA/ESCORREGAO/TROPECO (MESMO NIVEL)</td>
+        <td>Solo desnivelado e caminho obstruido</td>
+        <td>Eventos que resultem em primeiros socorros de Empregados Proprios ou Terceiros</td>
+        <td>Caminhos e passagens de pedestres devem estar sinalizados, desempedidos, sem obstaculos. Proteger e sinalizar todas as aberturas no piso. Providenciar meio adequado para que fios, cordas, extensoes eletricas nao obstruam passagem. Proibido correr no local de trabalho.</td>
+        <td class="text-center">POSSIVEL</td>
+        <td class="text-center">LEVE</td>
+        <td class="text-center font-bold text-green-600">BAIXA</td>
+       </tr>
+       <tr>
+        <td>27</td>
+        <td>Instalacao e retiradas de refletores das frentes de servico com auxilio da escada manual</td>
+        <td>QUEDA DE PESSOA DE NIVEL DIFERENTE</td>
+        <td>Escada defeituosa e nao apropriada para a atividade, nao uso do cinto de seguranca</td>
+        <td>Eventos que resultem em lesoes / doencas com afastamento do trabalho ou com tratamento medico ou restricao ao trabalho de Empregados Proprios ou Terceiros</td>
+        <td>Providenciar sinalizacao para todos os riscos de queda. Providenciar protecao coletiva (guarda-corpos). Proibido descer/subir escadas com as duas maos ocupadas. Utilizar corrimao. Atividades com altura igual ou superior a 1,80m devem ser realizadas com cinto tipo paraquedista com dois talabartes. Executar por dois colaboradores.</td>
+        <td class="text-center">POSSIVEL</td>
+        <td class="text-center">MODERADO</td>
+        <td class="text-center font-bold text-orange-600">MEDIA</td>
+       </tr>
+       <tr>
+        <td>28</td>
+        <td>Instalacao e retiradas de refletores das frentes de servico com auxilio da escada manual</td>
+        <td>CONTATO COM SUPERFICIE ENERGIZADA</td>
+        <td>Falta de desligamento e bloqueio</td>
+        <td>Eventos que resultem em lesoes / doencas com afastamento do trabalho ou com tratamento medico ou restricao ao trabalho de Empregados Proprios ou Terceiros</td>
+        <td>Instalar aterramento eletrico aparente em todos os equipamentos eletricos. Providenciar sinalizacao da instalacao eletrica. Proibido trabalhar em partes condutoras energizadas. Providenciar sinalizacao: acesso somente a pessoas autorizadas. Profissionais devem ser treinados em RAC 4. Manter fonte de energia bloqueada com cadeado.</td>
+        <td class="text-center">POSSIVEL</td>
+        <td class="text-center">MODERADO</td>
+        <td class="text-center font-bold text-orange-600">MEDIA</td>
+       </tr>
+       <tr>
+        <td>29</td>
+        <td>Realizar manutencao em equipamentos lixadeiras, furadeiras, exaustores, geradores e compressores eletricos</td>
+        <td>CONTATO COM - PARTES MOVEIS OU ROTATIVAS DE ESTRUTURAS, MAQUINAS OU EQUIPAMENTOS</td>
+        <td>Falta de desligamento e bloqueio</td>
+        <td>Eventos que resultem em lesoes / doencas com afastamento do trabalho ou com tratamento medico ou restricao ao trabalho de Empregados Proprios ou Terceiros</td>
+        <td>Profissionais devem ser treinados em RAC 4. Manter fonte de energia bloqueada com cadeado de bloqueio e realizar teste de verificacao do estado de energia zero. Nao improvisar ferramentas. Proibido o uso de adornos (cordao, pulseira, anel). Delimitar e restringir acesso a maquina durante operacao.</td>
+        <td class="text-center">POSSIVEL</td>
+        <td class="text-center">MODERADO</td>
+        <td class="text-center font-bold text-orange-600">MEDIA</td>
+       </tr>
+       <tr>
+        <td>30</td>
+        <td>Realizar manutencao em equipamentos lixadeiras, furadeiras, exaustores, geradores e compressores eletricos</td>
+        <td>CONTATO COM SUPERFICIE ENERGIZADA</td>
+        <td>Falta de desligamento e bloqueio</td>
+        <td>Eventos que resultem em lesoes / doencas com afastamento do trabalho ou com tratamento medico ou restricao ao trabalho de Empregados Proprios ou Terceiros</td>
+        <td>Instalar aterramento eletrico aparente. Providenciar sinalizacao da instalacao eletrica. Proibido trabalhar em partes condutoras energizadas. Providenciar sinalizacao: acesso somente a pessoas autorizadas. Profissionais devem ser treinados em RAC 4. Manter fonte de energia bloqueada com cadeado.</td>
+        <td class="text-center">POSSIVEL</td>
+        <td class="text-center">MODERADO</td>
+        <td class="text-center font-bold text-orange-600">MEDIA</td>
+       </tr>
+       <tr>
+        <td>31</td>
+        <td>Realizar manutencao em equipamentos lixadeiras, furadeiras, exaustores, geradores e compressores eletricos</td>
+        <td>EXPOSICAO A POEIRA/PARTICULADO</td>
+        <td>Particulas no olhos, materiais particulados</td>
+        <td>Eventos que resultem em primeiros socorros de Empregados Proprios ou Terceiros</td>
+        <td>Uso obrigatorio de oculos de seguranca com lentes de protecao incolor ou escura.</td>
+        <td class="text-center">POSSIVEL</td>
+        <td class="text-center">LEVE</td>
+        <td class="text-center font-bold text-green-600">BAIXA</td>
+       </tr>
+       <tr>
+        <td>32</td>
+        <td>Realizar manutencao em equipamentos lixadeiras, furadeiras, exaustores, geradores e compressores eletricos</td>
+        <td>EXPOSICAO A OUTROS</td>
+        <td>Escoriacoes, perfuracoes, prensamento de partes do corpo, proveniente de enroscamento com adornos ou roupas largas</td>
+        <td>Eventos que resultem em primeiros socorros de Empregados Proprios ou Terceiros</td>
+        <td>Somente pessoas treinadas, habilitadas conforme NR 12 poderao operar os equipamentos eletricos rotativos. E proibido durante o manuseio com equipamentos eletricos rotativos o uso de adornos ou roupas largas. Fazer uso da luva de seguranca rayflex.</td>
+        <td class="text-center">POSSIVEL</td>
+        <td class="text-center">LEVE</td>
+        <td class="text-center font-bold text-green-600">BAIXA</td>
+       </tr>
+       <tr>
+        <td>33</td>
+        <td>Manutencao em Equipamentos e ferramentas eletricas</td>
+        <td>CONTATO COM SUPERFICIE ENERGIZADA</td>
+        <td>Decorrente a manutencao em equipamentos e ferramentas que a unica fonte de energia seja eletrica, alimentacao por extensoes ou plugs</td>
+        <td>Eventos que resultem em lesoes / doencas com afastamento do trabalho ou com tratamento medico ou restricao ao trabalho de Empregados Proprios ou Terceiros</td>
+        <td>Antes de iniciar a atividade verifique se seu equipamento esta desplugado da fonte de energia alimentadora. Deixe a extensao ou plug do seu lado. Faca isolamento de area onde sera realizada a manutencao. Profissionais devem ser treinados em RAC 4 e RAC 10.</td>
+        <td class="text-center">POSSIVEL</td>
+        <td class="text-center">MODERADO</td>
+        <td class="text-center font-bold text-orange-600">MEDIA</td>
+       </tr>
+       <tr>
+        <td>34</td>
+        <td>Decapagem de cabos de ligacoes de cabos</td>
+        <td>CONTATOS COM SUPERFICIES CORTANTES/PERFURANTES/ABRASIVAS</td>
+        <td>Contato com partes afiadas</td>
+        <td>Eventos que resultem em lesoes / doencas com afastamento do trabalho ou com tratamento medico ou restricao ao trabalho de Empregados Proprios ou Terceiros</td>
+        <td>Utilizar EPIs adequados para a atividade: luva rayflex. Proibido utilizar arma branca (faca) para decapar o cabo. Fazer uso da faca alfa.</td>
+        <td class="text-center">POSSIVEL</td>
+        <td class="text-center">MODERADO</td>
+        <td class="text-center font-bold text-orange-600">MEDIA</td>
+       </tr>
+       <tr>
+        <td>35</td>
+        <td>Teste e verificacao com auxilio do multimetro</td>
+        <td>ARCO ELETRICO OU CURTO CIRCUITO</td>
+        <td>Contato com equipamentos e ou cabos energizados</td>
+        <td>Eventos que resultem em lesoes / doencas com afastamento do trabalho ou com tratamento medico ou restricao ao trabalho de Empregados Proprios ou Terceiros</td>
+        <td>Instalar aterramento eletrico em todos os equipamentos. Providenciar sinalizacao da instalacao eletrica, informando a condicao (energizada), altura de rede eletrica, rede enterrada.</td>
+        <td class="text-center">POSSIVEL</td>
+        <td class="text-center">MODERADO</td>
+        <td class="text-center font-bold text-orange-600">MEDIA</td>
+       </tr>
+       <tr>
+        <td>36</td>
+        <td>Fixacao de Isoladores no poste do SPDA com auxilio de parafusadeira</td>
+        <td>CONTATOS COM SUPERFICIES CORTANTES/PERFURANTES/ABRASIVAS</td>
+        <td>Contato com materiais perfurocortantes</td>
+        <td>Eventos que resultem em primeiros socorros de Empregados Proprios ou Terceiros</td>
+        <td>Utilizar luva anti-corte ao manusear parafusadeira para a fixacao dos isoladores no eletroduto.</td>
+        <td class="text-center">POSSIVEL</td>
+        <td class="text-center">LEVE</td>
+        <td class="text-center font-bold text-green-600">BAIXA</td>
+       </tr>
+       <tr>
+        <td>37</td>
+        <td>Fixacao de Captor Franklin no poste SPDA</td>
+        <td>CONTATO COM OUTROS</td>
+        <td>Contato com superficies moveis com risco de prensamento</td>
+        <td>Eventos que resultem em primeiros socorros de Empregados Proprios ou Terceiros</td>
+        <td>Utilizar luva anti-corte ao manusear o captor Franklin para minimizar danos caso prensamento de maos e dedos.</td>
+        <td class="text-center">POSSIVEL</td>
+        <td class="text-center">LEVE</td>
+        <td class="text-center font-bold text-green-600">BAIXA</td>
+       </tr>
+       <tr>
+        <td>38</td>
+        <td>Interligacao entre condutor, haste e captor</td>
+        <td>CONTATO COM OUTROS</td>
+        <td>Contato com superficies moveis com risco de prensamento</td>
+        <td>Eventos que resultem em primeiros socorros de Empregados Proprios ou Terceiros</td>
+        <td>Utilizar luva anti-corte ao manusear o captor Franklin para minimizar danos caso prensamento de maos e dedos.</td>
+        <td class="text-center">POSSIVEL</td>
+        <td class="text-center">LEVE</td>
+        <td class="text-center font-bold text-green-600">BAIXA</td>
+       </tr>
+       <tr>
+        <td>39</td>
+        <td>Fixacao de haste com auxilio do equipamento Madona</td>
+        <td>BATIDA CONTRA - ESTRUTURA E EQUIPAMENTOS</td>
+        <td>Risco de prensamento ou batida contra</td>
+        <td>Eventos que resultem em primeiros socorros de Empregados Proprios ou Terceiros</td>
+        <td>Utilizar luva anti-impacto e garantir que as alcas da madona estao sem danos que comprometa a execucao. Executar a atividade somente com duas pessoas, cada uma segurando uma alca.</td>
+        <td class="text-center">POSSIVEL</td>
+        <td class="text-center">LEVE</td>
+        <td class="text-center font-bold text-green-600">BAIXA</td>
+       </tr>
+      </tbody>
+     </table>
+     <div class="mt-12 border-t-2 border-slate-300 pt-8">
+      <h3 class="text-lg font-bold text-slate-800 mb-6 flex items-center gap-2"><span class="w-8 h-8 bg-green-100 text-green-600 rounded flex items-center justify-center text-sm font-bold">2</span> DECLARACAO FINAL E ASSINATURA</h3>
+      <div class="bg-green-50 border border-green-200 rounded-lg p-6 mb-8">
+       <p class="text-sm text-slate-700 leading-relaxed font-semibold mb-4">DECLARO QUE ESTOU CIENTE DOS RISCOS ENVOLVIDOS</p>
+       <p class="text-xs text-slate-600 leading-relaxed">"Declaro que estou ciente dos riscos envolvidos na execucao das atividades descritas nesta ART, bem como das medidas de controle e procedimentos de seguranca aplicaveis. Comprometo-me a seguir todas as orientacoes de seguranca, utilizar os EPIs obrigatorios e comunicar imediatamente qualquer situacao de risco identificada. Tenho conhecimento de que o nao cumprimento das normas de seguranca pode resultar em lesoes graves ou obito, alem de sancoes disciplinares."</p>
+      </div>
+      <div class="grid grid-cols-3 gap-8 mt-12">
+       <div class="border-t-2 border-slate-800 pt-4 text-center">
+        <p class="text-xs text-slate-600 uppercase font-semibold">Assinatura do Executante</p>
+        <p class="text-sm text-slate-800 font-semibold mt-2" id="final-nome"></p>
+        <p class="text-xs text-slate-600 mono mt-1" id="final-matricula"></p>
+       </div>
+       <div class="border-t-2 border-slate-800 pt-4 text-center">
+        <p class="text-xs text-slate-600 uppercase font-semibold">Assinatura do Supervisor</p>
+        <p class="text-sm text-slate-800 font-semibold mt-2">Leonildo da Silva Ferraz</p>
+        <p class="text-xs text-slate-600 mono mt-1">Tecnico Eletricista</p>
+       </div>
+       <div class="border-t-2 border-slate-800 pt-4 text-center">
+        <p class="text-xs text-slate-600 uppercase font-semibold">Data da Assinatura</p>
+        <p class="text-sm text-slate-800 font-semibold mono mt-2" id="final-data"></p>
+        <p class="text-xs text-slate-600 mt-3">___/___/______</p>
+       </div>
+      </div>
+      <div class="mt-12 bg-red-50 border-l-4 border-red-600 p-6">
+       <p class="text-xs font-bold text-red-700 uppercase mb-2">AVISO IMPORTANTE - CONFORMIDADE COM NORMAS</p>
+       <p class="text-xs text-red-700 leading-relaxed">Esta ART esta em conformidade com as seguintes normas: NR 10 (Seguranca em Instalacoes e Servicos com Eletricidade), NR 12 (Seguranca do Trabalho em Maquinas e Equipamentos), NR 06 (Equipamentos de Protecao Individual - EPI), NR 01 (Disposicoes Gerais), NR 05 (Comissao Interna de Prevencao de Acidentes - CIPA), NR 35 (Trabalho em Altura), ABNT NBR 5410 (Instalacoes Eletricas de Baixa Tensao), ABNT NBR 14039 (Instalacoes Eletricas de Media Tensao).</p>
+      </div>
+     </div>
+    </div>
+   </div>
+  </div><!-- Toast -->
+  <div id="toast" class="fixed bottom-4 right-4 bg-green-600 text-white px-6 py-3 rounded-lg shadow-lg transform translate-y-20 opacity-0 transition-all duration-300 z-50"><span id="toast-message"></span>
+  </div>
+  <script>
+    let userLoggedIn = null;
+    let usuariosRegistrados = {};
+    let historicoARTs = [];
+
+    // Carregar dados do localStorage
+    const usuariosSalvos = localStorage.getItem('usuariosRegistrados');
+    if (usuariosSalvos) {
+      usuariosRegistrados = JSON.parse(usuariosSalvos);
+    }
+
+    const historicoSalvo = localStorage.getItem('historicoARTs');
+    if (historicoSalvo) {
+      historicoARTs = JSON.parse(historicoSalvo);
+    }
+
+    function showToast(message, isError = false) {
+      const toast = document.getElementById('toast');
+      const toastMessage = document.getElementById('toast-message');
+      toastMessage.textContent = message;
+      toast.className = `fixed bottom-4 right-4 ${isError ? 'bg-red-600' : 'bg-green-600'} text-white px-6 py-3 rounded-lg shadow-lg transition-all duration-300 z-50`;
+      toast.style.transform = 'translateY(0)';
+      toast.style.opacity = '1';
+      
+      setTimeout(() => {
+        toast.style.transform = 'translateY(20px)';
+        toast.style.opacity = '0';
+      }, 3000);
+    }
+
+    // ABAS LOGIN/CADASTRO
+    document.getElementById('tab-login-btn').addEventListener('click', () => {
+      document.querySelectorAll('.tab-login-content').forEach(el => el.classList.remove('hidden'));
+      document.querySelectorAll('.tab-cadastro-content').forEach(el => el.classList.add('hidden'));
+      document.getElementById('tab-login-btn').classList.add('active');
+      document.getElementById('tab-cadastro-btn').classList.remove('active');
+      document.getElementById('tab-login-btn').style.borderBottomColor = '#f59e0b';
+      document.getElementById('tab-cadastro-btn').style.borderBottomColor = 'transparent';
+    });
+
+    document.getElementById('tab-cadastro-btn').addEventListener('click', () => {
+      document.querySelectorAll('.tab-cadastro-content').forEach(el => el.classList.remove('hidden'));
+      document.querySelectorAll('.tab-login-content').forEach(el => el.classList.add('hidden'));
+      document.getElementById('tab-cadastro-btn').classList.add('active');
+      document.getElementById('tab-login-btn').classList.remove('active');
+      document.getElementById('tab-cadastro-btn').style.borderBottomColor = '#f59e0b';
+      document.getElementById('tab-login-btn').style.borderBottomColor = 'transparent';
+    });
+
+    // CADASTRO
+    document.getElementById('cadastro-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const nome = document.getElementById('cadastro-nome').value.trim();
+      const matricula = document.getElementById('cadastro-matricula').value.trim();
+      const senha = document.getElementById('cadastro-senha').value;
+      const senhaConfirm = document.getElementById('cadastro-senha-confirm').value;
+      const errorDiv = document.getElementById('cadastro-error');
+      const successDiv = document.getElementById('cadastro-success');
+
+      errorDiv.classList.add('hidden');
+      successDiv.classList.add('hidden');
+
+      if (!nome || !matricula || !senha || !senhaConfirm) {
+        errorDiv.textContent = 'Preencha todos os campos!';
+        errorDiv.classList.remove('hidden');
+        return;
+      }
+
+      if (senha !== senhaConfirm) {
+        errorDiv.textContent = 'As senhas não conferem!';
+        errorDiv.classList.remove('hidden');
+        return;
+      }
+
+      if (senha.length < 4) {
+        errorDiv.textContent = 'A senha deve ter no mínimo 4 caracteres!';
+        errorDiv.classList.remove('hidden');
+        return;
+      }
+
+      if (usuariosRegistrados[matricula]) {
+        errorDiv.textContent = 'Esta matrícula já está cadastrada!';
+        errorDiv.classList.remove('hidden');
+        return;
+      }
+
+      usuariosRegistrados[matricula] = {
+        nome: nome,
+        matricula: matricula,
+        senha: senha
+      };
+
+      localStorage.setItem('usuariosRegistrados', JSON.stringify(usuariosRegistrados));
+
+      successDiv.textContent = 'Cadastro realizado com sucesso! Agora faça login.';
+      successDiv.classList.remove('hidden');
+
+      document.getElementById('cadastro-form').reset();
+
+      setTimeout(() => {
+        document.getElementById('tab-login-btn').click();
+      }, 2000);
+
+      showToast('Cadastro realizado! Faça login para continuar.');
+    });
+
+    // LOGIN
+    document.getElementById('login-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const matricula = document.getElementById('login-matricula').value.trim();
+      const senha = document.getElementById('login-senha').value;
+      const error = document.getElementById('login-error');
+
+      error.classList.add('hidden');
+
+      if (!matricula || !senha) {
+        error.textContent = 'Preencha todos os campos!';
+        error.classList.remove('hidden');
+        return;
+      }
+
+      const usuario = usuariosRegistrados[matricula];
+      if (!usuario || usuario.senha !== senha) {
+        error.textContent = 'Matrícula ou senha incorretos!';
+        error.classList.remove('hidden');
+        return;
+      }
+
+      userLoggedIn = usuario;
+      document.getElementById('auth-section').classList.add('hidden');
+      document.getElementById('form-section').classList.remove('hidden');
+      document.getElementById('nome').value = usuario.nome;
+      document.getElementById('matricula').value = usuario.matricula;
+      document.getElementById('data').valueAsDate = new Date();
+      error.classList.add('hidden');
+      showToast(`Bem-vindo, ${usuario.nome}!`);
+    });
+
+    document.getElementById('btn-demo').addEventListener('click', () => {
+      const demoMatricula = '123.456.789-00';
+      if (!usuariosRegistrados[demoMatricula]) {
+        usuariosRegistrados[demoMatricula] = {
+          nome: 'João Silva',
+          matricula: demoMatricula,
+          senha: '1234'
+        };
+        localStorage.setItem('usuariosRegistrados', JSON.stringify(usuariosRegistrados));
+      }
+
+      document.getElementById('login-matricula').value = demoMatricula;
+      document.getElementById('login-senha').value = '1234';
+      document.getElementById('login-form').dispatchEvent(new Event('submit'));
+    });
+
+    document.getElementById('btn-logout').addEventListener('click', () => {
+      document.getElementById('document-section').classList.add('hidden');
+      document.getElementById('form-section').classList.add('hidden');
+      document.getElementById('auth-section').classList.remove('hidden');
+      document.getElementById('login-form').reset();
+      document.getElementById('cadastro-form').reset();
+      document.getElementById('art-form').reset();
+      userLoggedIn = null;
+      showToast('Logout realizado com sucesso!');
+    });
+
+    document.getElementById('declaracao-check').addEventListener('change', (e) => {
+      const confirmadoDiv = document.getElementById('declaracao-confirmada');
+      if (e.target.checked) {
+        confirmadoDiv.classList.remove('hidden');
+      } else {
+        confirmadoDiv.classList.add('hidden');
+      }
+    });
+
+    document.getElementById('btn-gerar').addEventListener('click', (e) => {
+      e.preventDefault();
+      
+      const nome = document.getElementById('nome').value.trim();
+      const matricula = document.getElementById('matricula').value.trim();
+      const data = document.getElementById('data').value;
+      const local = document.getElementById('local').value.trim();
+      const declaracao = document.getElementById('declaracao-check').checked;
+      
+      if (!nome || !matricula || !data || !local || !declaracao) {
+        showToast('Preencha todos os campos e confirme a declaração!', true);
+        return;
+      }
+      
+      const novaART = {
+        id: Date.now(),
+        nome: nome,
+        matricula: matricula,
+        data: data,
+        local: local,
+        timestamp: new Date().toISOString()
+      };
+      
+      historicoARTs.push(novaART);
+      localStorage.setItem('historicoARTs', JSON.stringify(historicoARTs));
+      
+      document.getElementById('doc-nome').textContent = nome;
+      document.getElementById('doc-matricula').textContent = matricula;
+      document.getElementById('doc-data').textContent = data;
+      document.getElementById('doc-local').textContent = local;
+      document.getElementById('final-nome').textContent = nome;
+      document.getElementById('final-matricula').textContent = matricula;
+      document.getElementById('final-data').textContent = data;
+      
+      document.getElementById('form-section').classList.add('hidden');
+      document.getElementById('document-section').classList.remove('hidden');
+      window.scrollTo(0, 0);
+      showToast('ART gerada com sucesso!');
+    });
+
+    document.getElementById('btn-historico-top').addEventListener('click', () => {
+      document.getElementById('form-section').classList.add('hidden');
+      document.getElementById('document-section').classList.add('hidden');
+      document.getElementById('auth-section').classList.add('hidden');
+      
+      // Mostrar formulário com aba histórico aberta
+      document.getElementById('form-section').classList.remove('hidden');
+      document.getElementById('tab-historico').click();
+      window.scrollTo(0, 0);
+    });
+
+    document.getElementById('btn-pdf').addEventListener('click', () => {
+      const element = document.getElementById('pdf-content');
+      const nome = document.getElementById('doc-nome').textContent;
+      const data = document.getElementById('doc-data').textContent;
+      const opt = {
+        margin: 8,
+        filename: `ART_${data}_${nome.split(' ')[0]}.pdf`,
+        image: { type: 'jpeg', quality: 0.98 },
+        html2canvas: { scale: 2, logging: false },
+        jsPDF: { orientation: 'landscape', unit: 'mm', format: 'a4' },
+        pagebreak: { mode: ['avoid-all', 'css', 'legacy'] }
+      };
+      html2pdf().set(opt).from(element).save();
+      showToast('PDF baixado com sucesso!');
+    });
+
+    document.getElementById('btn-nova-art').addEventListener('click', () => {
+      document.getElementById('art-form').reset();
+      const loginNome = document.getElementById('login-nome').value;
+      const loginMatricula = document.getElementById('login-matricula').value;
+      if (loginNome) document.getElementById('nome').value = loginNome;
+      if (loginMatricula) document.getElementById('matricula').value = loginMatricula;
+      document.getElementById('data').valueAsDate = new Date();
+      document.getElementById('declaracao-check').checked = false;
+      document.getElementById('declaracao-confirmada').classList.add('hidden');
+      document.getElementById('document-section').classList.add('hidden');
+      document.getElementById('form-section').classList.remove('hidden');
+    });
+
+    // Abas
+    document.getElementById('tab-form').addEventListener('click', () => {
+      document.getElementById('art-form').style.display = 'block';
+      document.getElementById('historico-form').classList.add('hidden');
+      document.getElementById('tab-form').classList.add('active');
+      document.getElementById('tab-historico').classList.remove('active');
+    });
+
+    document.getElementById('tab-historico').addEventListener('click', () => {
+      document.getElementById('art-form').style.display = 'none';
+      document.getElementById('historico-form').classList.remove('hidden');
+      document.getElementById('tab-historico').classList.add('active');
+      document.getElementById('tab-form').classList.remove('active');
+      renderHistorico();
+    });
+
+    document.getElementById('btn-baixar-historico').addEventListener('click', () => {
+      if (historicoARTs.length === 0) {
+        showToast('Nenhuma ART para baixar!', true);
+        return;
+      }
+
+      // Obtém o mês/ano do primeiro registro do usuário
+      const primeiraMes = historicoARTs[0].data.substring(0, 7); // YYYY-MM
+      const artsDoMes = historicoARTs.filter(art => art.data.startsWith(primeiraMes));
+
+      if (artsDoMes.length === 0) {
+        showToast('Nenhuma ART para este mês!', true);
+        return;
+      }
+
+      // Cria o conteúdo do PDF
+      const [ano, mes] = primeiraMes.split('-');
+      const meses = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 
+                     'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
+      
+      let htmlContent = `
+        <div style="font-family: Arial, sans-serif; padding: 20px;">
+          <div style="text-align: center; margin-bottom: 30px; border-bottom: 3px solid #1e3a5f; padding-bottom: 15px;">
+            <h2 style="margin: 0; color: #1e3a5f; font-size: 18px;">EMPRESA TECNOSONDA</h2>
+            <p style="margin: 5px 0; color: #f59e0b; font-weight: bold; font-size: 12px;">Supervisor/Técnico Eletricista: Leonildo da Silva Ferraz</p>
+            <h3 style="margin: 10px 0; color: #1e3a5f; font-size: 16px;">HISTÓRICO DE ARTs ASSINADAS</h3>
+            <p style="margin: 5px 0; color: #555; font-size: 12px;">${meses[parseInt(mes) - 1]} de ${ano}</p>
+          </div>
+
+          <table style="width: 100%; border-collapse: collapse; margin-top: 20px;">
+            <thead>
+              <tr style="background-color: #1e3a5f; color: white;">
+                <th style="border: 1px solid #1e3a5f; padding: 10px; text-align: left; font-size: 11px; font-weight: bold;">Data</th>
+                <th style="border: 1px solid #1e3a5f; padding: 10px; text-align: left; font-size: 11px; font-weight: bold;">Executante</th>
+                <th style="border: 1px solid #1e3a5f; padding: 10px; text-align: left; font-size: 11px; font-weight: bold;">Matrícula</th>
+                <th style="border: 1px solid #1e3a5f; padding: 10px; text-align: left; font-size: 11px; font-weight: bold;">Local/Área</th>
+              </tr>
+            </thead>
+            <tbody>
+      `;
+
+      artsDoMes.forEach((art, index) => {
+        const bgColor = index % 2 === 0 ? '#f0f4f8' : '#ffffff';
+        htmlContent += `
+          <tr style="background-color: ${bgColor};">
+            <td style="border: 1px solid #1e3a5f; padding: 10px; font-size: 11px;">${art.data}</td>
+            <td style="border: 1px solid #1e3a5f; padding: 10px; font-size: 11px;">${art.nome}</td>
+            <td style="border: 1px solid #1e3a5f; padding: 10px; font-size: 11px; font-family: 'Courier New';">${art.matricula}</td>
+            <td style="border: 1px solid #1e3a5f; padding: 10px; font-size: 11px;">${art.local}</td>
+          </tr>
+        `;
+      });
+
+      htmlContent += `
+            </tbody>
+          </table>
+
+          <div style="margin-top: 30px; padding-top: 20px; border-top: 2px solid #1e3a5f;">
+            <p style="font-size: 11px; color: #555; margin: 5px 0;"><strong>Total de ARTs:</strong> ${artsDoMes.length}</p>
+            <p style="font-size: 11px; color: #555; margin: 5px 0;"><strong>Período:</strong> ${meses[parseInt(mes) - 1]} de ${ano}</p>
+            <p style="font-size: 11px; color: #555; margin: 5px 0;"><strong>Data de Geração:</strong> ${new Date().toLocaleDateString('pt-BR')}</p>
+          </div>
+
+          <div style="margin-top: 40px; text-align: center;">
+            <p style="font-size: 10px; color: #999;">Documento gerado automaticamente pelo sistema ART - Análise de Risco da Tarefa</p>
+          </div>
+        </div>
+      `;
+
+      const element = document.createElement('div');
+      element.innerHTML = htmlContent;
+      document.body.appendChild(element);
+
+      const opt = {
+        margin: 10,
+        filename: `Historico_ARTs_${primeiraMes}.pdf`,
+        image: { type: 'jpeg', quality: 0.98 },
+        html2canvas: { scale: 2 },
+        jsPDF: { orientation: 'portrait', unit: 'mm', format: 'a4' }
+      };
+
+      html2pdf().set(opt).from(element).save().then(() => {
+        document.body.removeChild(element);
+        showToast('Histórico baixado com sucesso!');
+      });
+    });
+
+    document.getElementById('btn-limpar-historico').addEventListener('click', () => {
+      if (confirm('Tem certeza que deseja limpar todo o histórico?')) {
+        historicoARTs = [];
+        localStorage.removeItem('historicoARTs');
+        renderHistorico();
+        showToast('Histórico limpo com sucesso!');
+      }
+    });
+
+    function renderHistorico(arts = historicoARTs) {
+      const container = document.getElementById('historico-container');
+      
+      if (arts.length === 0) {
+        container.innerHTML = '<p class="text-slate-500 text-center py-8">Nenhuma ART gerada ainda</p>';
+        return;
+      }
+
+      container.innerHTML = arts.map(art => `
+        <div class="bg-white border border-slate-200 rounded-lg p-4 hover:shadow-md transition-all">
+          <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-4">
+            <div>
+              <p class="text-xs text-slate-500 font-semibold uppercase">Data</p>
+              <p class="text-sm font-bold text-slate-800">${art.data}</p>
+            </div>
+            <div>
+              <p class="text-xs text-slate-500 font-semibold uppercase">Executante</p>
+              <p class="text-sm font-bold text-slate-800">${art.nome}</p>
+            </div>
+            <div>
+              <p class="text-xs text-slate-500 font-semibold uppercase">Matricula</p>
+              <p class="text-sm font-bold mono text-slate-800">${art.matricula}</p>
+            </div>
+            <div>
+              <p class="text-xs text-slate-500 font-semibold uppercase">Local</p>
+              <p class="text-sm font-bold text-slate-800">${art.local}</p>
+            </div>
+          </div>
+          <div class="flex gap-2 no-print">
+            <button onclick="visualizarART(${art.id})" class="btn-primary text-xs py-2 px-4 flex items-center gap-1">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/>
+              </svg>
+              Visualizar
+            </button>
+            <button onclick="duplicarART(${art.id})" class="btn-secondary text-xs py-2 px-4 flex items-center gap-1">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/>
+              </svg>
+              Duplicar
+            </button>
+            <button onclick="deletarART(${art.id})" class="btn-secondary text-xs py-2 px-4 flex items-center gap-1 bg-red-500 hover:bg-red-600">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+              </svg>
+              Deletar
+            </button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function visualizarART(id) {
+      const art = historicoARTs.find(a => a.id === id);
+      if (art) {
+        document.getElementById('doc-nome').textContent = art.nome;
+        document.getElementById('doc-matricula').textContent = art.matricula;
+        document.getElementById('doc-data').textContent = art.data;
+        document.getElementById('doc-local').textContent = art.local;
+        document.getElementById('final-nome').textContent = art.nome;
+        document.getElementById('final-matricula').textContent = art.matricula;
+        document.getElementById('final-data').textContent = art.data;
+        
+        document.getElementById('form-section').classList.add('hidden');
+        document.getElementById('document-section').classList.remove('hidden');
+        window.scrollTo(0, 0);
+      }
+    }
+
+    function duplicarART(id) {
+      const art = historicoARTs.find(a => a.id === id);
+      if (art) {
+        document.getElementById('nome').value = art.nome;
+        document.getElementById('matricula').value = art.matricula;
+        document.getElementById('data').value = art.data;
+        document.getElementById('local').value = art.local;
+        
+        document.getElementById('tab-form').click();
+        document.getElementById('form-section').scrollIntoView({ behavior: 'smooth' });
+        showToast('ART duplicada com sucesso!');
+      }
+    }
+
+    function deletarART(id) {
+      if (confirm('Tem certeza que deseja deletar esta ART?')) {
+        historicoARTs = historicoARTs.filter(a => a.id !== id);
+        localStorage.setItem('historicoARTs', JSON.stringify(historicoARTs));
+        renderHistorico();
+        showToast('ART deletada com sucesso!');
+      }
+    }
+  </script>
+ <script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'9ca275a6873200df',t:'MTc3MDQ2MjgyMy4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
